@@ -1,109 +1,87 @@
 // src/lib/addonManager/scenery/classifier.ts
+//
+// Replaced: The original 8-step decision tree classifier has been removed.
+// Classification is now delegated to BitNet's predictive heuristic engine
+// (ported from X-Addon-Oxide, schema v17 — see BITNET_SCHEMA_VERSION in bitnet.ts).
+//
+// This adapter maps BitNet results back to X-Dispatch's SceneryPriority enum
+// for backwards compatibility with existing UI components.
 import { type SceneryClassification, SceneryPriority } from '../core/types';
+import { BitNetCategory, BitNetModel, type PredictContext } from './bitnet';
 
-// Prefixes that, combined with "sam", indicate a SAM-related library
-const SAM_PREFIXES = ['open', 'my', 'custom', 'new'];
+// Singleton model instance — initialized once with default rules
+const model = new BitNetModel();
 
 /**
- * Classify a scenery folder based on its scan results.
- * Uses decision tree - first match wins.
+ * Classify a scenery folder using BitNet heuristics.
  *
- * Priority order:
- * 1. Has apt.dat → Airport
- * 2. DSF sim/overlay → Overlay (even WorldEditor-made, e.g. Landmarks)
- * 3. WorldEditor agent (non-overlay) → Airport
- * 4. Has library.txt → check SAM → FixedHighPriority or Library
- * 5. Has Earth nav data → Mesh
- * 6. DSF has terrain refs → Mesh
- * 7. Plugins only → Other
- * 8. Nothing recognized → Unrecognized
+ * Replaces the naive decision tree. Still returns SceneryPriority for
+ * backwards compat, but the ordering is now driven by BitNet scores.
  */
 export function classifyScenery(folderName: string, scan: SceneryClassification): SceneryPriority {
-  // 1. Has apt.dat → Airport
-  if (scan.hasAptDat) {
-    return SceneryPriority.Airport;
-  }
+  const context: PredictContext = {
+    hasAirports: scan.hasAptDat,
+    hasTiles: scan.hasDsf,
+    objectCount: 0,
+    facadeCount: 0,
+    hasAirportProperties: false,
+  };
 
-  // 2. DSF sim/overlay → Overlay (even if made with WorldEditor, e.g. Landmarks)
-  if (scan.dsfInfo.parsed && scan.dsfInfo.isOverlay) {
-    return SceneryPriority.Overlay;
-  }
+  const result = model.predictWithRuleName(folderName, context);
+  return mapCategoryToPriority(result.category);
+}
 
-  // 3. No apt.dat, no overlay, but WorldEditor → Airport (rare WED airport without apt.dat)
-  if (scan.dsfInfo.parsed && scan.dsfInfo.creationAgent.toLowerCase().includes('worldeditor')) {
-    return SceneryPriority.Airport;
-  }
+/**
+ * Map BitNet's granular category to X-Dispatch's coarser priority tiers.
+ *
+ * This is a lossy mapping — BitNet has 15 categories vs X-Dispatch's 9.
+ * The actual sort order is now determined by BitNet scores, not this enum.
+ */
+function mapCategoryToPriority(category: BitNetCategory): SceneryPriority {
+  switch (category) {
+    case BitNetCategory.CustomAirport:
+    case BitNetCategory.OrbxAirport:
+      return SceneryPriority.Airport;
 
-  // 4. Has library.txt → Library (or SAM)
-  if (scan.hasLibraryTxt) {
-    if (isSamLibrary(folderName)) {
+    case BitNetCategory.GlobalAirport:
+      return SceneryPriority.DefaultAirport;
+
+    case BitNetCategory.Landmark:
+    case BitNetCategory.RegionalOverlay:
+    case BitNetCategory.RegionalFluff:
+    case BitNetCategory.AirportOverlay:
+    case BitNetCategory.LowImpactOverlay:
+    case BitNetCategory.AutoOrthoOverlay:
+      return SceneryPriority.Overlay;
+
+    case BitNetCategory.Library:
       return SceneryPriority.FixedHighPriority;
-    }
-    return SceneryPriority.Library;
-  }
 
-  // 5. Has Earth nav data (no apt.dat, not overlay) → Mesh
-  if (scan.hasEarthNavData) {
-    return SceneryPriority.Mesh;
-  }
+    case BitNetCategory.OrthoBase:
+    case BitNetCategory.GlobalBase:
+      return SceneryPriority.AirportMesh;
 
-  // 6. DSF has terrain refs → Mesh
-  if (scan.dsfInfo.parsed && scan.dsfInfo.hasTerrainRefs) {
-    return SceneryPriority.Mesh;
-  }
+    case BitNetCategory.SpecificMesh:
+    case BitNetCategory.Mesh:
+      return SceneryPriority.Mesh;
 
-  // 7. Plugins only → Other
-  if (scan.hasPlugins) {
-    return SceneryPriority.Other;
-  }
+    case BitNetCategory.Group:
+      return SceneryPriority.Other;
 
-  // 8. Nothing recognized → Unrecognized
-  return SceneryPriority.Unrecognized;
+    case BitNetCategory.Unknown:
+    default:
+      return SceneryPriority.Unrecognized;
+  }
 }
-
-/**
- * Check if folder name indicates SAM (Scenery Animation Manager) library.
- * SAM needs to be loaded first (FixedHighPriority).
- *
- * Uses word-boundary algorithm:
- * - Split folder name by non-alphanumeric chars into tokens
- * - Match if any token == "sam" exactly
- * - Match if any token ends with "sam" and the prefix is in SAM_PREFIXES
- *
- * Examples: "SAM_Library" ✅, "openSAM" ✅, "mySAM_v2" ✅, "sample" ❌, "amsterdam" ❌
- */
-function isSamLibrary(folderName: string): boolean {
-  const tokens = folderName.toLowerCase().split(/[^a-z0-9]+/);
-
-  for (const token of tokens) {
-    if (!token) continue;
-
-    // Exact match: token is just "sam"
-    if (token === 'sam') return true;
-
-    // Compound match: token ends with "sam" and prefix is known
-    if (token.endsWith('sam') && token.length > 3) {
-      const prefix = token.slice(0, -3);
-      if (SAM_PREFIXES.includes(prefix)) return true;
-    }
-  }
-
-  return false;
-}
-
-/**
- * DefaultAirport tier is ONLY for the special `*GLOBAL_AIRPORTS*` marker.
- * This is not a real folder - it's handled separately when parsing/writing the INI.
- * Regular folders (even Laminar ones) should be classified as Airport, not DefaultAirport.
- */
 
 /**
  * Get display label for a priority tier.
+ * Kept for backwards compatibility with UI components.
  */
 export function getPriorityLabel(priority: SceneryPriority): string {
   switch (priority) {
     case SceneryPriority.FixedHighPriority:
-      return 'SAM';
+      return 'Library';
     case SceneryPriority.Airport:
       return 'Airport';
     case SceneryPriority.DefaultAirport:
@@ -115,7 +93,7 @@ export function getPriorityLabel(priority: SceneryPriority): string {
     case SceneryPriority.Overlay:
       return 'Overlay';
     case SceneryPriority.AirportMesh:
-      return 'AirportMesh';
+      return 'Ortho/Base';
     case SceneryPriority.Mesh:
       return 'Mesh';
     case SceneryPriority.Unrecognized:

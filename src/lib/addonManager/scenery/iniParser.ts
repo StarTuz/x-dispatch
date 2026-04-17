@@ -8,6 +8,7 @@ import {
   err,
   ok,
 } from '../core/types';
+import { canonicalSectionName } from './bitnet';
 
 const SCENERY_PACK_PREFIX = 'SCENERY_PACK ';
 const SCENERY_PACK_DISABLED_PREFIX = 'SCENERY_PACK_DISABLED ';
@@ -124,8 +125,22 @@ export function writeSceneryPacksIni(
   lines.push('I');
   lines.push('1000 Version');
   lines.push('');
+  lines.push('; Sorted by BitNet (X-Dispatch)');
+  lines.push('');
+
+  let currentSection = '';
 
   for (const entry of entries) {
+    // Add section comment if changed (and skip for global airports if they have no rule)
+    if (!entry.isGlobalAirports && entry.bitnetRule) {
+      const section = canonicalSectionName(entry.bitnetRule);
+      if (section !== currentSection) {
+        if (lines.length > 5) lines.push(''); // Add spacing between sections (after header)
+        lines.push(`; --- ${section}`);
+        currentSection = section;
+      }
+    }
+
     const prefix = entry.enabled ? SCENERY_PACK_PREFIX : SCENERY_PACK_DISABLED_PREFIX;
     if (entry.isGlobalAirports) {
       lines.push(`${prefix}${GLOBAL_AIRPORTS_MARKER}`);

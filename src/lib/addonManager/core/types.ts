@@ -1,3 +1,5 @@
+import type { BitNetCategory } from '../scenery/bitnet';
+
 /**
  * Result type for operations that can fail.
  * Use instead of throwing exceptions for expected failures.
@@ -68,6 +70,12 @@ export interface SceneryEntry {
   isGlobalAirports?: boolean;
   /** Original path as written in scenery_packs.ini (for absolute/external paths) */
   sceneryPath?: string;
+  /** BitNet predictive score (0-100, lower = higher priority) */
+  bitnetScore?: number;
+  /** BitNet category */
+  bitnetCategory?: BitNetCategory;
+  /** The rule name that matched */
+  bitnetRule?: string;
 }
 
 /**

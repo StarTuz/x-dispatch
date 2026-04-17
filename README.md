@@ -71,7 +71,7 @@ All 35,000+ X-Plane airports on a 3D globe. Click one to see runways, taxiways, 
 - **Nav data** — VORs, NDBs, ILS, airways, airspace, SID/STAR/approach procedures. Works with Navigraph.
 - **Live traffic** — VATSIM and IVAO overlays. Live METAR per airport.
 - **Flight tracking** — See your aircraft in real time with a flight strip.
-- **Addon manager** — Browse installed aircraft, scenery, plugins. Drag-and-drop install. Scenery priority reordering.
+- **Addon manager** — Browse installed aircraft, scenery, plugins. Drag-and-drop install. Heuristic multi-pass sorting for `scenery_packs.ini`.
 
 10 languages. Requires X-Plane 12.4+. More details on the [project page](https://tarzalt.dev/projects/x-dispatch/).
 
