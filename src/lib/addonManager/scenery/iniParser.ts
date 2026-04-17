@@ -134,8 +134,6 @@ export function writeSceneryPacksIni(
   lines.push('1000 Version');
   lines.push('SCENERY');
   lines.push('');
-  lines.push('; Sorted by BitNet (X-Dispatch)');
-  lines.push('');
 
   let currentSection = '';
 
