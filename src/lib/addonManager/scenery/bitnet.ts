@@ -108,45 +108,28 @@ export interface HeuristicsConfig {
 
 export const PINNED_RULE_NAME = 'Pinned / Manual Override';
 
-/** Canonical display/grouping label — prevents INI section fragmentation */
+/**
+ * Canonical display/grouping label used by both sorter and INI writer.
+ * Faithful port of canonical_section_name from upstream lib.rs (schema v17).
+ *
+ * Related rules can still exist, but a small set of them render as one section
+ * (e.g. "Orbx A Airport" and "Named Airports" both show as "Airports"). Every
+ * other rule name flows through verbatim — do NOT add substring-based
+ * collapsing; it was tried and lost "Birds", "Global Forests", "SpecificMesh",
+ * "AutoOrtho Base", etc. into generic buckets.
+ */
 export function canonicalSectionName(ruleName: string): string {
   const lower = ruleName.trim().toLowerCase();
-
-  // Primary groupings for scenery_packs.ini comments
-  if (lower.includes('airport') && !lower.includes('overlay') && !lower.includes('utility')) {
-    return 'Airports';
-  }
-  if (lower.includes('overlay') || lower.includes('enhancement')) {
-    return 'Overlays & Enhancements';
-  }
-  if (lower.includes('landmark')) {
-    return 'Landmarks';
-  }
-  if (lower.includes('simheaven') || lower.includes('x-world')) {
-    return 'SimHeaven / X-World';
-  }
-  if (lower.includes('library') || lower.includes('assets') || lower.includes('sam')) {
-    return 'Libraries';
-  }
-  if (lower.includes('ortho') || lower.includes('photo')) {
-    return 'Orthophotos';
-  }
-  if (lower.includes('mesh') || lower.includes('terrain') || lower.includes('foundation')) {
-    return 'Mesh & Terrain';
-  }
-
-  // Exact mappings for specific rule names
   switch (lower) {
-    case 'orbx a custom':
-    case 'orbx a airport':
+    case 'airports':
     case 'named airports':
+    case 'orbx a airport':
       return 'Airports';
-    case 'orbx b / trueearth overlay':
     case 'airport overlays':
+    case 'orbx b / trueearth overlay':
       return 'Airport Overlays';
     default:
-      // Return the original rule name if no generic mapping found
-      return ruleName.indexOf('(') !== -1 ? ruleName.split('(')[0]!.trim() : ruleName.trim();
+      return ruleName.trim();
   }
 }
 
@@ -224,6 +207,17 @@ export function defaultRules(): Rule[] {
       isExclusion: false,
     },
     // --- Tier 5: The Pivot (Global Airports) ---
+    // AEP Overlay must be declared before Global Airports so first-match wins over
+    // the generic 'aep' keyword in Other Scenery (Tier 6). At score 13, canonical
+    // section tiebreak ("AEP Overlay" < "Global Airports") places it directly
+    // above *GLOBAL_AIRPORTS*, as AEP v2's install instructions require.
+    {
+      name: 'AEP Overlay',
+      keywords: ['aep overlays'],
+      score: 13,
+      category: BitNetCategory.AutoOrthoOverlay,
+      isExclusion: false,
+    },
     {
       name: 'Global Airports',
       keywords: ['global airports', 'global_airports'],
