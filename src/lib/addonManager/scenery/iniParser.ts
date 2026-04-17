@@ -42,8 +42,14 @@ export function parseSceneryPacksIni(
     if (rawLine === undefined) continue;
     const line = rawLine.trim();
 
-    // Skip empty lines and header
-    if (line === '' || line === 'I' || line === 'A' || line.startsWith('1000')) {
+    // Skip empty lines and header (I/A, "1000 Version", "SCENERY" marker)
+    if (
+      line === '' ||
+      line === 'I' ||
+      line === 'A' ||
+      line === 'SCENERY' ||
+      line.startsWith('1000')
+    ) {
       continue;
     }
 
@@ -121,9 +127,12 @@ export function writeSceneryPacksIni(
 ): Result<void, SceneryError> {
   const lines: string[] = [];
 
-  // Header
+  // Header — the three-line form X-Plane expects. Omitting the literal "SCENERY"
+  // marker causes X-Plane to silently drop entries (observed: bird packs missing
+  // in-sim despite being present in the INI).
   lines.push('I');
   lines.push('1000 Version');
+  lines.push('SCENERY');
   lines.push('');
   lines.push('; Sorted by BitNet (X-Dispatch)');
   lines.push('');
