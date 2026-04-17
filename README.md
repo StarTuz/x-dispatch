@@ -202,7 +202,8 @@ If you find this useful, please give it a ⭐, it helps others discover the proj
 ### Addon Manager
 
 - Browse installed aircraft, plugins, liveries, and Lua scripts
-- Scenery priority manager with drag-to-reorder and auto-sort
+- **BitNet-Powered Scenery Sorter**: High-performance, predictive sorting engine for `scenery_packs.ini` using 20+ heuristic rules and structural healing.
+- **Intelligent Multi-Pass Algorithm**: Logic-aware ordering for SimHeaven layers, numbered overlay families, and regional assets.
 - One-click install with automatic extraction (ZIP, RAR, 7z)
 - Delete scenery from disk with confirmation
 - Detects manually added scenery and new addons on rescan

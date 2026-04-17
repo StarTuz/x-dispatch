@@ -11,6 +11,7 @@ import {
   err,
   ok,
 } from '../core/types';
+import { sortWithBitNet } from './bitnetSorter';
 import { classifyScenery } from './classifier';
 import { scanSceneryFolder } from './folderScanner';
 import { backupSceneryPacksIni, parseSceneryPacksIni, writeSceneryPacksIni } from './iniParser';
@@ -74,7 +75,7 @@ export class SceneryManager {
 
     // Detect folders in Custom Scenery/ that aren't in the INI yet
     // (shown in UI but NOT written to INI — only explicit user saves modify the file)
-    const knownFolders = new Set(parseResult.value.map((e) => e.folderName));
+    const knownFolders = new Set(parseResult.value.map((e: ParsedIniEntry) => e.folderName));
     staleNames.forEach((name) => knownFolders.add(name)); // don't re-add removed ones
 
     try {
@@ -126,17 +127,17 @@ export class SceneryManager {
   }
 
   /**
-   * Sort entries by priority, stable within same tier.
+   * Sort entries using BitNet's multi-pass heuristic pipeline.
+   *
+   * Replaces the old naive priority-tier sort with:
+   * - Predictive scoring (21 heuristic rules + structural healing)
+   * - Canonical section grouping (prevents INI fragmentation)
+   * - SimHeaven continent + layer ordering
+   * - Numbered overlay family ordering
+   * - Stable index preservation for true ties
    */
   sort(entries: SceneryEntry[]): SceneryEntry[] {
-    return [...entries].sort((a, b) => {
-      // Primary: by priority (lower = higher in file)
-      if (a.priority !== b.priority) {
-        return a.priority - b.priority;
-      }
-      // Secondary: preserve original order within same tier
-      return a.originalIndex - b.originalIndex;
-    });
+    return sortWithBitNet(entries);
   }
 
   /**
@@ -176,7 +177,7 @@ export class SceneryManager {
     }
 
     const entries = analyzeResult.value;
-    const entry = entries.find((e) => e.folderName === folderName);
+    const entry = entries.find((e: SceneryEntry) => e.folderName === folderName);
 
     if (!entry) {
       return err({ code: 'FOLDER_NOT_FOUND', folderName });
@@ -206,7 +207,7 @@ export class SceneryManager {
     }
 
     const entries = analyzeResult.value;
-    const entry = entries.find((e) => e.folderName === folderName);
+    const entry = entries.find((e: SceneryEntry) => e.folderName === folderName);
 
     if (!entry || entry.isGlobalAirports) {
       return err({ code: 'FOLDER_NOT_FOUND', folderName });
@@ -223,7 +224,7 @@ export class SceneryManager {
       }
 
       // Remove deleted entry from INI
-      const remaining = entries.filter((e) => e.folderName !== folderName);
+      const remaining = entries.filter((e: SceneryEntry) => e.folderName !== folderName);
       await this.save(remaining);
 
       return ok({ wasSymlink });
@@ -246,7 +247,7 @@ export class SceneryManager {
     }
 
     const entries = analyzeResult.value;
-    const index = entries.findIndex((e) => e.folderName === folderName);
+    const index = entries.findIndex((e: SceneryEntry) => e.folderName === folderName);
 
     if (index === -1) {
       return err({ code: 'FOLDER_NOT_FOUND', folderName });
