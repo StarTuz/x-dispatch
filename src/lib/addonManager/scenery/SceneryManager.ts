@@ -11,9 +11,9 @@ import {
   err,
   ok,
 } from '../core/types';
-import { sortWithBitNet } from './bitnetSorter';
 import { classifyScenery } from './classifier';
 import { scanSceneryFolder } from './folderScanner';
+import { sortWithHeuristicSorter } from './heuristicSorter';
 import { backupSceneryPacksIni, parseSceneryPacksIni, writeSceneryPacksIni } from './iniParser';
 
 export class SceneryManager {
@@ -127,7 +127,7 @@ export class SceneryManager {
   }
 
   /**
-   * Sort entries using BitNet's multi-pass heuristic pipeline.
+   * Sort entries using the heuristic sorter's multi-pass pipeline.
    *
    * Replaces the old naive priority-tier sort with:
    * - Predictive scoring (21 heuristic rules + structural healing)
@@ -137,7 +137,7 @@ export class SceneryManager {
    * - Stable index preservation for true ties
    */
   sort(entries: SceneryEntry[]): SceneryEntry[] {
-    return sortWithBitNet(entries);
+    return sortWithHeuristicSorter(entries);
   }
 
   /**

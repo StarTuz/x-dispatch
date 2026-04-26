@@ -1,7 +1,7 @@
 /**
- * BitNet Scenery Heuristic Engine — TypeScript Port
+ * Heuristic Scenery Sorting Engine — TypeScript Port
  *
- * Ported from X-Addon-Oxide's x-adox-bitnet crate (Rust).
+ * Ported from X-Addon-Oxide's scenery sorter crate (Rust).
  * Source: CURRENT_SCHEMA_VERSION = 17 (see upstream lib.rs).
  * Copyright (c) 2020 Austin Goudge
  * Copyright (c) 2026 StarTuz
@@ -11,16 +11,16 @@
  */
 
 /**
- * Mirrors x-adox-bitnet's CURRENT_SCHEMA_VERSION. Bump in lockstep with upstream
+ * Mirrors the upstream sorter CURRENT_SCHEMA_VERSION. Bump in lockstep with upstream
  * when rule scores/keywords change so drift is visible at a glance.
  */
-export const BITNET_SCHEMA_VERSION = 17;
+export const HEURISTIC_SORTER_SCHEMA_VERSION = 17;
 
 // ---------------------------------------------------------------------------
-// SceneryCategory — mirrors x-adox-bitnet::category::SceneryCategory
+// SceneryCategory — mirrors the upstream sorter category model
 // ---------------------------------------------------------------------------
 
-export enum BitNetCategory {
+export enum HeuristicCategory {
   Unknown = 'Unknown',
   CustomAirport = 'CustomAirport',
   OrbxAirport = 'OrbxAirport',
@@ -39,24 +39,24 @@ export enum BitNetCategory {
   Group = 'Group',
 }
 
-export function categoryShortCode(cat: BitNetCategory): string {
-  const codes: Record<BitNetCategory, string> = {
-    [BitNetCategory.Unknown]: 'UNK',
-    [BitNetCategory.CustomAirport]: 'APT',
-    [BitNetCategory.OrbxAirport]: 'ORX',
-    [BitNetCategory.GlobalAirport]: 'GLO',
-    [BitNetCategory.Landmark]: 'LMK',
-    [BitNetCategory.RegionalOverlay]: 'REG',
-    [BitNetCategory.RegionalFluff]: 'RFL',
-    [BitNetCategory.AirportOverlay]: 'AOV',
-    [BitNetCategory.LowImpactOverlay]: 'LOW',
-    [BitNetCategory.AutoOrthoOverlay]: 'AOO',
-    [BitNetCategory.Library]: 'LIB',
-    [BitNetCategory.OrthoBase]: 'ORT',
-    [BitNetCategory.GlobalBase]: 'GBS',
-    [BitNetCategory.SpecificMesh]: 'MSH',
-    [BitNetCategory.Mesh]: 'MSH',
-    [BitNetCategory.Group]: 'GRP',
+export function categoryShortCode(cat: HeuristicCategory): string {
+  const codes: Record<HeuristicCategory, string> = {
+    [HeuristicCategory.Unknown]: 'UNK',
+    [HeuristicCategory.CustomAirport]: 'APT',
+    [HeuristicCategory.OrbxAirport]: 'ORX',
+    [HeuristicCategory.GlobalAirport]: 'GLO',
+    [HeuristicCategory.Landmark]: 'LMK',
+    [HeuristicCategory.RegionalOverlay]: 'REG',
+    [HeuristicCategory.RegionalFluff]: 'RFL',
+    [HeuristicCategory.AirportOverlay]: 'AOV',
+    [HeuristicCategory.LowImpactOverlay]: 'LOW',
+    [HeuristicCategory.AutoOrthoOverlay]: 'AOO',
+    [HeuristicCategory.Library]: 'LIB',
+    [HeuristicCategory.OrthoBase]: 'ORT',
+    [HeuristicCategory.GlobalBase]: 'GBS',
+    [HeuristicCategory.SpecificMesh]: 'MSH',
+    [HeuristicCategory.Mesh]: 'MSH',
+    [HeuristicCategory.Group]: 'GRP',
   };
   return codes[cat] ?? 'UNK';
 }
@@ -92,7 +92,7 @@ export interface Rule {
   name: string;
   keywords: string[];
   score: number;
-  category: BitNetCategory;
+  category: HeuristicCategory;
   isExclusion: boolean;
 }
 
@@ -144,7 +144,7 @@ export function defaultRules(): Rule[] {
       name: 'Orbx A Custom',
       keywords: ['orbx_a'],
       score: 12, // Top priority
-      category: BitNetCategory.OrbxAirport,
+      category: HeuristicCategory.OrbxAirport,
       isExclusion: false,
     },
     // --- Tier 2: Official Scenery & Overlays ---
@@ -152,7 +152,7 @@ export function defaultRules(): Rule[] {
       name: 'Official Landmarks',
       keywords: ['x-plane landmarks'],
       score: 14, // Above all overlays
-      category: BitNetCategory.Landmark,
+      category: HeuristicCategory.Landmark,
       isExclusion: false,
     },
     // --- Tier 3: High Priority Overlays (Cities, Landmarks) ---
@@ -160,35 +160,35 @@ export function defaultRules(): Rule[] {
       name: 'Airports',
       keywords: ['charles de gaulle', 'cdg', 'roissy'],
       score: 10, // Must override Global Airports (13)
-      category: BitNetCategory.CustomAirport,
+      category: HeuristicCategory.CustomAirport,
       isExclusion: false,
     },
     {
       name: 'City Enhancements',
       keywords: ['riga', 'london', 'berlin', 'new york', 'enhanced', 'detailed'],
       score: 16,
-      category: BitNetCategory.Landmark,
+      category: HeuristicCategory.Landmark,
       isExclusion: false,
     },
     {
       name: 'Landmarks',
       keywords: ['landmarks', 'landmark'],
       score: 16,
-      category: BitNetCategory.Landmark,
+      category: HeuristicCategory.Landmark,
       isExclusion: false,
     },
     {
       name: 'Orbx B / TrueEarth Overlay',
       keywords: ['orbx_b', 'trueearth_overlay'],
       score: 18, // Above SimHeaven (20) for regional dominance
-      category: BitNetCategory.RegionalOverlay,
+      category: HeuristicCategory.RegionalOverlay,
       isExclusion: false,
     },
     {
       name: 'Airport Utilities',
       keywords: ['followme', 'ground_handling'],
       score: 25, // Below SimHeaven (20), above Ortho (50)
-      category: BitNetCategory.AirportOverlay,
+      category: HeuristicCategory.AirportOverlay,
       isExclusion: false,
     },
     // --- Tier 4: Regional & World Scenery ---
@@ -196,14 +196,14 @@ export function defaultRules(): Rule[] {
       name: 'SimHeaven / X-World',
       keywords: ['simheaven', 'x-world', 'w2xp'],
       score: 20, // MUST be BELOW Global Airports (13) in INI load order
-      category: BitNetCategory.RegionalOverlay,
+      category: HeuristicCategory.RegionalOverlay,
       isExclusion: false,
     },
     {
       name: 'Global Forests',
       keywords: ['global_forests'],
       score: 22, // Below SimHeaven (20)
-      category: BitNetCategory.RegionalFluff,
+      category: HeuristicCategory.RegionalFluff,
       isExclusion: false,
     },
     // --- Tier 5: The Pivot (Global Airports) ---
@@ -215,14 +215,14 @@ export function defaultRules(): Rule[] {
       name: 'AEP Overlay',
       keywords: ['aep overlays'],
       score: 13,
-      category: BitNetCategory.AutoOrthoOverlay,
+      category: HeuristicCategory.AutoOrthoOverlay,
       isExclusion: false,
     },
     {
       name: 'Global Airports',
       keywords: ['global airports', 'global_airports'],
       score: 13, // High Priority: Above Landmarks (14) and SimHeaven (20)
-      category: BitNetCategory.GlobalAirport,
+      category: HeuristicCategory.GlobalAirport,
       isExclusion: false,
     },
     // --- Tier 6: Generic Libraries & Fluff ---
@@ -230,14 +230,14 @@ export function defaultRules(): Rule[] {
       name: 'Other Scenery',
       keywords: ['vfr-objects', 'vfr_objects', 'shoreline', 'aep', 'sealanes'],
       score: 30, // Regional fluff tier, matches fallback_score
-      category: BitNetCategory.RegionalFluff,
+      category: HeuristicCategory.RegionalFluff,
       isExclusion: false,
     },
     {
       name: 'Birds',
       keywords: ['birds', 'birdofprey', 'goose', 'pigeon', 'seagulls'],
       score: 19, // Above regional overlays so exclusion zones do not wipe out birds (schema v17)
-      category: BitNetCategory.RegionalFluff,
+      category: HeuristicCategory.RegionalFluff,
       isExclusion: false,
     },
     {
@@ -259,7 +259,7 @@ export function defaultRules(): Rule[] {
         'seasons_manager',
       ],
       score: 35,
-      category: BitNetCategory.Library,
+      category: HeuristicCategory.Library,
       isExclusion: false,
     },
     // --- Tier 6: AutoOrtho & Photo Overlays ---
@@ -267,21 +267,21 @@ export function defaultRules(): Rule[] {
       name: 'AutoOrtho Overlays',
       keywords: ['yautoortho', 'y_autoortho'],
       score: 48, // Between Libraries (45) and Ortho (50)
-      category: BitNetCategory.AutoOrthoOverlay,
+      category: HeuristicCategory.AutoOrthoOverlay,
       isExclusion: false,
     },
     {
       name: 'Orbx TrueEarth Orthos',
       keywords: ['orbx_c_', 'orthos'],
       score: 58, // Match standard ortho priority
-      category: BitNetCategory.OrthoBase,
+      category: HeuristicCategory.OrthoBase,
       isExclusion: false,
     },
     {
       name: 'Ortho/Photo',
       keywords: ['ortho', 'photoscenery', 'yortho', 'zortho'],
       score: 58, // Below all overlays, above Mesh (60)
-      category: BitNetCategory.OrthoBase,
+      category: HeuristicCategory.OrthoBase,
       isExclusion: false,
     },
     // --- Tier 7: Mesh & Foundations ---
@@ -289,35 +289,35 @@ export function defaultRules(): Rule[] {
       name: 'Mesh/Foundation',
       keywords: ['mesh', 'zzz'],
       score: 60,
-      category: BitNetCategory.Mesh,
+      category: HeuristicCategory.Mesh,
       isExclusion: false,
     },
     {
       name: 'Orbx D / Mesh',
       keywords: ['orbx_d_', 'orbx_e_'],
       score: 60, // Standard Mesh priority
-      category: BitNetCategory.Mesh,
+      category: HeuristicCategory.Mesh,
       isExclusion: false,
     },
     {
       name: 'Exclusion Logic (Overlay/Mesh Tweaks)',
       keywords: ['exclude', 'exclusion'],
       score: 61,
-      category: BitNetCategory.Unknown,
+      category: HeuristicCategory.Unknown,
       isExclusion: true,
     },
     {
       name: 'AutoOrtho Base',
       keywords: ['z_autoortho', 'z_ao_'],
       score: 95,
-      category: BitNetCategory.OrthoBase,
+      category: HeuristicCategory.OrthoBase,
       isExclusion: false,
     },
     {
       name: 'Map Enhancement Base',
       keywords: ['xpme'],
       score: 95, // Bottom of stack (same as AutoOrtho Base); XPME FAQ requires lowest priority
-      category: BitNetCategory.OrthoBase,
+      category: HeuristicCategory.OrthoBase,
       isExclusion: false,
     },
   ];
@@ -332,16 +332,16 @@ export function defaultConfig(): HeuristicsConfig {
 }
 
 // ---------------------------------------------------------------------------
-// BitNetModel — the prediction engine
+// HeuristicSorterModel — the prediction engine
 // ---------------------------------------------------------------------------
 
 export interface PredictResult {
   score: number;
-  category: BitNetCategory;
+  category: HeuristicCategory;
   rule: string;
 }
 
-export class BitNetModel {
+export class HeuristicSorterModel {
   config: HeuristicsConfig;
 
   constructor(config?: HeuristicsConfig) {
@@ -352,14 +352,14 @@ export class BitNetModel {
    * Predicts the scenery priority score (0-100) based on the pack name and context.
    * Lower score = higher priority in scenery_packs.ini.
    *
-   * Faithful port of BitNetModel::predict_with_rule_name from x-adox-bitnet
-   * (schema v17 — see BITNET_SCHEMA_VERSION).
+   * Faithful port of the upstream predict_with_rule_name implementation
+   * (schema v17 — see HEURISTIC_SORTER_SCHEMA_VERSION).
    */
   predictWithRuleName(name: string, context: PredictContext): PredictResult {
     // 1. Check for manual overrides first (Sticky Sort / Pinned)
     const override = this.config.overrides.get(name);
     if (override !== undefined) {
-      return { score: override, category: BitNetCategory.Unknown, rule: PINNED_RULE_NAME };
+      return { score: override, category: HeuristicCategory.Unknown, rule: PINNED_RULE_NAME };
     }
 
     const nameLower = name.toLowerCase();
@@ -405,10 +405,10 @@ export class BitNetModel {
         (nameLower.startsWith('orbx_b_') || nameLower.startsWith('orbx_c_')) &&
         nameLower.includes('mesh')
       ) {
-        return { score: 50, category: BitNetCategory.SpecificMesh, rule: 'SpecificMesh' };
+        return { score: 50, category: HeuristicCategory.SpecificMesh, rule: 'SpecificMesh' };
       }
       // Other companion packs (airport-specific terrain/mesh) go to SpecificMesh tier
-      return { score: 50, category: BitNetCategory.SpecificMesh, rule: 'SpecificMesh' };
+      return { score: 50, category: HeuristicCategory.SpecificMesh, rule: 'SpecificMesh' };
     }
 
     // Detection for common airport patterns
@@ -439,7 +439,7 @@ export class BitNetModel {
 
     // Rule matching — first match wins
     let matchedRuleName: string | undefined;
-    let matchedCategory: BitNetCategory | undefined;
+    let matchedCategory: HeuristicCategory | undefined;
     let score: number | undefined;
 
     for (const rule of this.config.rules) {
@@ -472,11 +472,11 @@ export class BitNetModel {
       if (isLandmarkPack) {
         score = 11;
         matchedRuleName = 'Orbx A Landmarks';
-        matchedCategory = BitNetCategory.Landmark;
+        matchedCategory = HeuristicCategory.Landmark;
       } else if (!isTrueearth) {
         score = 11;
         matchedRuleName = 'Orbx A Airport';
-        matchedCategory = BitNetCategory.OrbxAirport;
+        matchedCategory = HeuristicCategory.OrbxAirport;
       }
     }
 
@@ -496,17 +496,17 @@ export class BitNetModel {
       if (nameLower.includes('overlay')) {
         return {
           score: 48,
-          category: BitNetCategory.AutoOrthoOverlay,
+          category: HeuristicCategory.AutoOrthoOverlay,
           rule: 'Map Enhancement Overlays',
         };
       } else {
-        return { score: 95, category: BitNetCategory.OrthoBase, rule: 'Map Enhancement Base' };
+        return { score: 95, category: HeuristicCategory.OrthoBase, rule: 'Map Enhancement Base' };
       }
     }
     if (matchedRuleName === 'Map Enhancement Base' && nameLower.includes('overlay')) {
       score = 48;
       matchedRuleName = 'Map Enhancement Overlays';
-      matchedCategory = BitNetCategory.AutoOrthoOverlay;
+      matchedCategory = HeuristicCategory.AutoOrthoOverlay;
     }
 
     // Airport packs should never be demoted by generic keyword matches.
@@ -525,23 +525,23 @@ export class BitNetModel {
         if (score > 14 && (score < 50 || hasAirportKeyword) && !isGlobalAirports) {
           score = 10;
           matchedRuleName = 'Airports';
-          matchedCategory = BitNetCategory.CustomAirport;
+          matchedCategory = HeuristicCategory.CustomAirport;
         }
       }
     }
 
     // Resolve final score/category
     let finalScore: number;
-    let finalCategory: BitNetCategory;
+    let finalCategory: HeuristicCategory;
     let ruleName: string;
 
     if (score !== undefined) {
       finalScore = score;
-      finalCategory = matchedCategory ?? BitNetCategory.Unknown;
+      finalCategory = matchedCategory ?? HeuristicCategory.Unknown;
       ruleName = matchedRuleName ?? 'Unknown';
     } else if (isAirport && !nameLower.includes('overlay')) {
       finalScore = 10;
-      finalCategory = BitNetCategory.CustomAirport;
+      finalCategory = HeuristicCategory.CustomAirport;
       ruleName = 'Airports';
     } else if (
       context.hasAirports &&
@@ -551,15 +551,15 @@ export class BitNetModel {
       (!nameLower.includes('base') || hasIcao || hasAirportKeyword)
     ) {
       finalScore = 10;
-      finalCategory = BitNetCategory.CustomAirport;
+      finalCategory = HeuristicCategory.CustomAirport;
       ruleName = 'Airports';
     } else if (nameLower.includes('overlay') || nameLower.includes('static')) {
       finalScore = 12;
-      finalCategory = BitNetCategory.AirportOverlay;
+      finalCategory = HeuristicCategory.AirportOverlay;
       ruleName = 'Airport Overlays';
     } else if (nameLower.startsWith('z') || nameLower.startsWith('y')) {
       finalScore = 50;
-      finalCategory = BitNetCategory.Mesh;
+      finalCategory = HeuristicCategory.Mesh;
       ruleName = 'Y/Z Prefix Scenery';
     } else if (context.hasTiles && !context.hasAirports) {
       const isProtectedOverlay =
@@ -574,49 +574,49 @@ export class BitNetModel {
 
       if (isProtectedOverlay) {
         finalScore = this.config.fallbackScore;
-        finalCategory = BitNetCategory.RegionalOverlay;
+        finalCategory = HeuristicCategory.RegionalOverlay;
         ruleName = 'Other Scenery';
       } else {
         finalScore = 60;
-        finalCategory = BitNetCategory.Mesh;
+        finalCategory = HeuristicCategory.Mesh;
         ruleName = 'Mesh/Terrain (Healed)';
       }
     } else {
       finalScore = this.config.fallbackScore;
-      finalCategory = BitNetCategory.LowImpactOverlay;
+      finalCategory = HeuristicCategory.LowImpactOverlay;
       ruleName = 'Other Scenery';
     }
 
-    // --- Structural Healing (Option B: Pure BitNet) ---
+    // --- Structural Healing (Option B: Pure heuristic sorter) ---
     // If the category is still Unknown or a broad fallback, use structural signals
     // to refine it. Note: RegionalFluff is NOT included here because it's assigned
     // by specific rules (Birds, Global Forests) that should not be overridden.
     // RegionalOverlay / AutoOrthoOverlay are already correctly assigned by explicit
     // rules above and are deliberately excluded from the healable set.
-    const healableCategories = new Set<BitNetCategory>([
-      BitNetCategory.Unknown,
-      BitNetCategory.LowImpactOverlay,
-      BitNetCategory.Mesh,
+    const healableCategories = new Set<HeuristicCategory>([
+      HeuristicCategory.Unknown,
+      HeuristicCategory.LowImpactOverlay,
+      HeuristicCategory.Mesh,
     ]);
     if (healableCategories.has(finalCategory)) {
       // 1. Urban Enhancement (City Scenery)
       if ((context.objectCount > 50 || context.facadeCount > 20) && !context.hasAirports) {
-        finalCategory = BitNetCategory.Landmark;
+        finalCategory = HeuristicCategory.Landmark;
         finalScore = 16;
       }
       // 2. Airport Specific Enhancements (Structural signal)
       else if (context.hasAirportProperties && !context.hasAirports) {
-        finalCategory = BitNetCategory.AirportOverlay;
+        finalCategory = HeuristicCategory.AirportOverlay;
         finalScore = 14;
       }
       // 3. Foundation Detection
       else if (context.hasTiles && !context.hasAirports) {
         // If it looks like a base ortho (lots of polys, no objects)
         if (context.objectCount === 0 && context.facadeCount === 0) {
-          finalCategory = BitNetCategory.OrthoBase;
+          finalCategory = HeuristicCategory.OrthoBase;
           finalScore = 55;
         } else {
-          finalCategory = BitNetCategory.Mesh;
+          finalCategory = HeuristicCategory.Mesh;
           finalScore = 60;
         }
       }

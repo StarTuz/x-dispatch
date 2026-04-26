@@ -1,10 +1,10 @@
-# BitNet Scenery Sorting Engine
+# Heuristic Scenery Sorting Engine
 
-BitNet is the advanced, AI-inspired heuristic sorting engine for X-Plane 12 scenery. It replaces legacy, first-match decision trees with a multi-pass predictive scoring and healing pipeline.
+The heuristic sorter is a deterministic rule-based sorting engine for X-Plane 12 scenery. It replaces legacy, first-match decision trees with a multi-pass scoring and healing pipeline.
 
 Originally developed for **X-Addon-Oxide**, this engine has been surgically ported to X-Dispatch to provide professional-grade `scenery_packs.ini` management.
 
-**Ported from x-adox-bitnet schema v17.** The constant `BITNET_SCHEMA_VERSION` in [bitnet.ts](bitnet.ts) mirrors upstream's `CURRENT_SCHEMA_VERSION`. Bump both together whenever rule scores or keywords change so drift is obvious. Notable v17 change: `Birds` score moved from 34 → 19 so that generic exclusion-zone rules cannot wipe out bird packs.
+**Ported from X-Addon-Oxide sorter schema v17.** The constant `HEURISTIC_SORTER_SCHEMA_VERSION` in [heuristicEngine.ts](heuristicEngine.ts) mirrors upstream's `CURRENT_SCHEMA_VERSION`. Bump both together whenever rule scores or keywords change so drift is obvious. Notable v17 change: `Birds` score moved from 34 → 19 so that generic exclusion-zone rules cannot wipe out bird packs.
 
 ## 🧠 The "Brain" (Heuristics)
 
@@ -36,7 +36,7 @@ Classification doesn't just rely on folder names. The engine analyzes the folder
 
 ## 🚀 The Multi-Pass Sorter
 
-The sorter ([bitnetSorter.ts](bitnetSorter.ts)) performs a stable, multi-tier sort that ensures no folder is left out of place.
+The sorter ([heuristicSorter.ts](heuristicSorter.ts)) performs a stable, multi-tier sort that ensures no folder is left out of place.
 
 ### The 5 Tiers of Sorting "Physics"
 
@@ -48,10 +48,10 @@ The sorter ([bitnetSorter.ts](bitnetSorter.ts)) performs a stable, multi-tier so
 
 ## 🛠️ Integration with X-Dispatch
 
-- **Core Module**: [bitnet.ts](bitnet.ts) contains the rules and prediction logic.
-- **Sorter Module**: [bitnetSorter.ts](bitnetSorter.ts) executes the multi-pass pipeline.
-- **Adapter**: [classifier.ts](classifier.ts) maps BitNet's granular categories back to X-Dispatch's legacy `SceneryPriority` enum for UI compatibility.
-- **Data Model**: `SceneryEntry` has been enriched with `bitnetScore`, `bitnetCategory`, and `bitnetRule` metadata.
+- **Core Module**: [heuristicEngine.ts](heuristicEngine.ts) contains the rules and prediction logic.
+- **Sorter Module**: [heuristicSorter.ts](heuristicSorter.ts) executes the multi-pass pipeline.
+- **Adapter**: [classifier.ts](classifier.ts) maps the heuristic sorter's granular categories back to X-Dispatch's legacy `SceneryPriority` enum for UI compatibility.
+- **Data Model**: `SceneryEntry` has been enriched with `heuristicScore`, `heuristicCategory`, and `heuristicRule` metadata.
 
 ---
 

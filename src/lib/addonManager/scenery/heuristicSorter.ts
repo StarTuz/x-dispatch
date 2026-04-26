@@ -1,11 +1,11 @@
 /**
- * BitNet Scenery Sorter — TypeScript Port
+ * Heuristic Scenery Sorter — TypeScript Port
  *
  * Ported from X-Addon-Oxide's sorter.rs (Rust).
- * Source: CURRENT_SCHEMA_VERSION = 17 (see upstream lib.rs / BITNET_SCHEMA_VERSION).
+ * Source: CURRENT_SCHEMA_VERSION = 17 (see upstream lib.rs / HEURISTIC_SORTER_SCHEMA_VERSION).
  *
  * Implements multi-pass sorting with:
- *   1. Primary: BitNet score ascending (lower = higher in INI)
+ *   1. Primary: heuristic score ascending (lower = higher in INI)
  *   2. Secondary: Canonical section grouping (prevents fragmentation)
  *   3. Tertiary: SimHeaven continent + layer ordering
  *   4. Quaternary: Numbered overlay family ordering
@@ -13,13 +13,13 @@
  */
 import type { SceneryEntry } from '../core/types';
 import {
-  type BitNetCategory,
-  BitNetModel,
+  type HeuristicCategory,
+  HeuristicSorterModel,
   PINNED_RULE_NAME,
   type PredictContext,
   type PredictResult,
   canonicalSectionName,
-} from './bitnet';
+} from './heuristicEngine';
 
 // ---------------------------------------------------------------------------
 // Enriched entry used during sorting
@@ -29,7 +29,7 @@ export interface ScoredEntry {
   entry: SceneryEntry;
   index: number;
   score: number;
-  category: BitNetCategory;
+  category: HeuristicCategory;
   rule: string;
 }
 
@@ -38,13 +38,16 @@ export interface ScoredEntry {
 // ---------------------------------------------------------------------------
 
 /**
- * Sort scenery entries using the full BitNet pipeline.
+ * Sort scenery entries using the full heuristic sorting pipeline.
  *
  * This transforms X-Dispatch's existing SceneryEntry[] (with folder scan data)
  * into a correctly-ordered array using the same multi-pass algorithm as Oxide.
  */
-export function sortWithBitNet(entries: SceneryEntry[], model?: BitNetModel): SceneryEntry[] {
-  const bitnet = model ?? new BitNetModel();
+export function sortWithHeuristicSorter(
+  entries: SceneryEntry[],
+  model?: HeuristicSorterModel
+): SceneryEntry[] {
+  const heuristicSorter = model ?? new HeuristicSorterModel();
 
   // Score every entry
   const scored: ScoredEntry[] = entries.map((entry, idx) => {
@@ -54,7 +57,7 @@ export function sortWithBitNet(entries: SceneryEntry[], model?: BitNetModel): Sc
         entry,
         index: idx,
         score: 13,
-        category: 'GlobalAirport' as BitNetCategory,
+        category: 'GlobalAirport' as HeuristicCategory,
         rule: 'Global Airports',
       };
     }
@@ -68,7 +71,7 @@ export function sortWithBitNet(entries: SceneryEntry[], model?: BitNetModel): Sc
       hasAirportProperties: false,
     };
 
-    const result: PredictResult = bitnet.predictWithRuleName(entry.folderName, context);
+    const result: PredictResult = heuristicSorter.predictWithRuleName(entry.folderName, context);
 
     return {
       entry,
@@ -81,7 +84,7 @@ export function sortWithBitNet(entries: SceneryEntry[], model?: BitNetModel): Sc
 
   // Multi-pass sort
   scored.sort((a, b) => {
-    // Primary: by BitNet score (ascending = higher priority first)
+    // Primary: by heuristic score (ascending = higher priority first)
     if (a.score !== b.score) {
       return a.score - b.score;
     }
@@ -131,9 +134,9 @@ export function sortWithBitNet(entries: SceneryEntry[], model?: BitNetModel): Sc
   // Return sorted entries with updated metadata
   return scored.map((s) => ({
     ...s.entry,
-    bitnetScore: s.score,
-    bitnetCategory: s.category,
-    bitnetRule: s.rule,
+    heuristicScore: s.score,
+    heuristicCategory: s.category,
+    heuristicRule: s.rule,
   }));
 }
 

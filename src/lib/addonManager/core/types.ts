@@ -1,4 +1,4 @@
-import type { BitNetCategory } from '../scenery/bitnet';
+import type { HeuristicCategory } from '../scenery/heuristicEngine';
 
 /**
  * Result type for operations that can fail.
@@ -70,12 +70,12 @@ export interface SceneryEntry {
   isGlobalAirports?: boolean;
   /** Original path as written in scenery_packs.ini (for absolute/external paths) */
   sceneryPath?: string;
-  /** BitNet predictive score (0-100, lower = higher priority) */
-  bitnetScore?: number;
-  /** BitNet category */
-  bitnetCategory?: BitNetCategory;
+  /** HeuristicSorter predictive score (0-100, lower = higher priority) */
+  heuristicScore?: number;
+  /** HeuristicSorter category */
+  heuristicCategory?: HeuristicCategory;
   /** The rule name that matched */
-  bitnetRule?: string;
+  heuristicRule?: string;
 }
 
 /**

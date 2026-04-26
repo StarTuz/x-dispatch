@@ -8,7 +8,7 @@ import {
   err,
   ok,
 } from '../core/types';
-import { canonicalSectionName } from './bitnet';
+import { canonicalSectionName } from './heuristicEngine';
 
 const SCENERY_PACK_PREFIX = 'SCENERY_PACK ';
 const SCENERY_PACK_DISABLED_PREFIX = 'SCENERY_PACK_DISABLED ';
@@ -139,8 +139,8 @@ export function writeSceneryPacksIni(
 
   for (const entry of entries) {
     // Add section comment if changed (and skip for global airports if they have no rule)
-    if (!entry.isGlobalAirports && entry.bitnetRule) {
-      const section = canonicalSectionName(entry.bitnetRule);
+    if (!entry.isGlobalAirports && entry.heuristicRule) {
+      const section = canonicalSectionName(entry.heuristicRule);
       if (section !== currentSection) {
         if (lines.length > 5) lines.push(''); // Add spacing between sections (after header)
         lines.push(`; --- ${section}`);
